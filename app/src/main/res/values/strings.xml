@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MotoDiag AI</string>
+
+    <string name="permissions_title">Açılış / izinler</string>
+    <string name="permissions_subtitle">Motorsiklet arıza kodu okuyucu</string>
+    <string name="permissions_body">Bluetooth Classic (SPP) ile ELM327 bağlanmak için gerekli izinleri verin. Konum izni eski Android sürümlerinde tarama için gerekebilir.</string>
+    <string name="permissions_needed">İzinler henüz verilmedi (yine de devam edebilirsiniz; mock bağlantı kullanılabilir).</string>
+    <string name="permissions_granted">İzinler tamam.</string>
+    <string name="perm_bluetooth">Bluetooth izni</string>
+    <string name="perm_location_classic">Konum izni\n(Bluetooth Classic için)</string>
+    <string name="android_first">Android öncelikli</string>
+    <string name="btn_request_permissions">İzinleri iste</string>
+    <string name="btn_continue">Devam</string>
+    <string name="btn_disclaimer">Feragatname</string>
+
+    <string name="disclaimer_title">Feragatname</string>
+    <string name="disclaimer_heading">Önemli bilgilendirme</string>
+    <string name="disclaimer_body">MotoDiag AI bilgilendirme amaçlıdır; profesyonel teşhis veya onarım yerine geçmez.\n\nArıza kodları ve yapay zekâ yanıtları yanlış veya eksik olabilir. Güvenlik gerektiren durumlarda motorsikleti kullanmayı bırakın ve yetkili servise başvurun.\n\nELM327 klon cihazlarda protokol ve kararlılık değişken olabilir.</string>
+    <string name="btn_accept">Kabul et ve devam et</string>
+
+    <string name="device_select_title">Cihaz seçimi</string>
+    <string name="device_select_heading">Yakındaki Bluetooth cihazları</string>
+    <string name="device_select_hint">Eşleşmiş Bluetooth cihazlarından ELM327 seçin veya mock ile devam edin.</string>
+    <string name="select_device_hint">Listeden bir cihaz seçin veya mock kullanın.</string>
+    <string name="btn_refresh">Yenile</string>
+    <string name="btn_connect">Bağlan</string>
+    <string name="btn_mock_connect">Mock ELM327 ile devam (Sprint A)</string>
+
+    <string name="dashboard_title">Ana panel</string>
+    <string name="status_connected">Bağlı: %1$s</string>
+    <string name="status_disconnected">Bağlı değil</string>
+    <string name="btn_read_codes">Kodları oku</string>
+    <string name="btn_ai_chat">AI sohbet</string>
+    <string name="btn_disconnect">Bağlantıyı kes</string>
+    <string name="dashboard_last_read">Son okuma: —</string>
+    <string name="dashboard_ignition_note">Kontak açık olmalı</string>
+
+    <string name="dtc_list_title">Arıza kodu listesi</string>
+    <string name="dtc_empty">Kayıtlı kod yok (veya NO DATA). Mock örnekler yüklenebilir.</string>
+    <string name="btn_reread">Yeniden oku</string>
+
+    <string name="dtc_detail_title">Kod detayı</string>
+    <string name="severity_label">Önem: %1$s</string>
+    <string name="no_dtc_selected">Seçili kod yok.</string>
+    <string name="btn_ask_ai">AI ile sor</string>
+
+    <string name="ai_chat_title">AI sohbet</string>
+    <string name="ai_info_only">Bilgilendirme amaçlıdır</string>
+    <string name="chat_context">Bağlam: seçili kod %1$s</string>
+    <string name="chat_context_none">Bağlam: kod seçilmedi</string>
+    <string name="chat_hint">Mesaj yazın…</string>
+    <string name="btn_send">Gönder</string>
+    <string name="chat_you">Siz: %1$s</string>
+    <string name="chat_bot_hello">Bot: Merhaba. Seçili arıza kodu bağlamında soru sorabilirsiniz. Yanıtlar yer tutucudur (Sprint A).</string>
+    <string name="chat_bot_placeholder">Bot: [%1$s] için yer tutucu yanıt — «%2$s». Bu bilgilendirme amaçlıdır; teşhis yerine geçmez. Sprint D\'de gerçek AI bağlanacak.</string>
+</resources>

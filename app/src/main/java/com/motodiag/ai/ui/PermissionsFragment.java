@@ -1,0 +1,92 @@
+package com.motodiag.ai.ui;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
+
+import com.motodiag.ai.R;
+import com.motodiag.ai.Session;
+import com.motodiag.ai.databinding.FragmentPermissionsBinding;
+
+public class PermissionsFragment extends Fragment {
+
+    private FragmentPermissionsBinding binding;
+    private final ActivityResultLauncher<String[]> permissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                updateStatus();
+            });
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentPermissionsBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        binding.btnRequestPermissions.setOnClickListener(v -> requestNeeded());
+        binding.btnContinue.setOnClickListener(v -> {
+            Session.get().setPermissionsDone(true);
+            Navigation.findNavController(v).navigate(R.id.action_permissions_to_device);
+        });
+        binding.btnDisclaimer.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_permissions_to_disclaimer));
+        updateStatus();
+    }
+
+    private void requestNeeded() {
+        permissionLauncher.launch(neededPermissions());
+    }
+
+    private String[] neededPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return new String[]{
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.BLUETOOTH_SCAN
+            };
+        }
+        return new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.BLUETOOTH,
+                Manifest.permission.BLUETOOTH_ADMIN
+        };
+    }
+
+    private void updateStatus() {
+        boolean ok = hasAll();
+        binding.txtPermissionStatus.setText(ok
+                ? getString(R.string.permissions_granted)
+                : getString(R.string.permissions_needed));
+        binding.btnContinue.setEnabled(ok || true); // Sprint A: UI akışı için devam serbest
+    }
+
+    private boolean hasAll() {
+        for (String p : neededPermissions()) {
+            if (ContextCompat.checkSelfPermission(requireContext(), p)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Koyu mod: ekran siyah, yazılar beyaz -->
+    <color name="md_primary">#FFFFFF</color>
+    <color name="md_on_primary">#000000</color>
+    <color name="md_secondary">#BDBDBD</color>
+    <color name="md_secondary_container">#2A2A2A</color>
+    <color name="md_on_secondary_container">#FFFFFF</color>
+    <color name="md_background">#000000</color>
+    <color name="md_surface">#121212</color>
+    <color name="md_on_surface">#FFFFFF</color>
+    <color name="md_on_surface_variant">#B0B0B0</color>
+    <color name="md_outline">#444444</color>
+</resources>
