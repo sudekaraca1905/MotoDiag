@@ -12,4 +12,5 @@
     <color name="md_on_surface_variant">#555555</color>
     <color name="md_outline">#BDBDBD</color>
     <color name="ic_launcher_background">#1B4F72</color>
+    <color name="md_danger_outline">#E57373</color>
 </resources>
