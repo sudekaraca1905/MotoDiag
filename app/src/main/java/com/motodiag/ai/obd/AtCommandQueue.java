@@ -1,13 +1,11 @@
 package com.motodiag.ai.obd;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Queue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * ELM327 AT / OBD komut kuyruğu stub (V1.5).
- * Sprint B'de gerçek SPP yazma/okuma buraya bağlanır.
+ * ELM327 komut kuyruğu. Komutlar {@link SppConnectionService}'in tek thread'li
+ * IO kuyruğunda sırayla çalışır (gerçek SPP veya mock).
+ * Listener callback'leri arka plan thread'inde gelir; UI için runOnUiThread/post kullanın.
  */
 public class AtCommandQueue {
 
@@ -19,12 +17,20 @@ public class AtCommandQueue {
         void onQueueIdle();
     }
 
-    private final Queue<String> pending = new ArrayDeque<>();
-    private Listener listener;
-    private boolean busy;
+    private final SppConnectionService service;
+    private final AtomicInteger pending = new AtomicInteger();
+    private volatile Listener listener;
+
+    AtCommandQueue(SppConnectionService service) {
+        this.service = service;
+    }
 
     public void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    public int getPendingCount() {
+        return pending.get();
     }
 
     public void enqueueInitSequence() {
@@ -35,51 +41,39 @@ public class AtCommandQueue {
         enqueue("ATSP0");
     }
 
-    public void enqueue(String command) {
-        pending.offer(command);
-        pump();
+    /** Test / log ekranındaki sekans: bağlantı + ECU + Mode 03 verisi toplamak için. */
+    public void enqueueTestSequence() {
+        enqueue("ATZ");
+        enqueue("ATE0");
+        enqueue("ATL0");
+        enqueue("ATH0");
+        enqueue("ATSP0");
+        enqueue("ATRV");
+        enqueue("0100");
+        enqueue("ATDP");
+        enqueue("0101");
+        enqueue("03");
     }
 
     public void enqueueReadDtcs() {
         enqueue("03");
     }
 
-    private void pump() {
-        if (busy) {
-            return;
-        }
-        String next = pending.poll();
-        if (next == null) {
-            if (listener != null) {
-                listener.onQueueIdle();
+    public void enqueue(final String command) {
+        pending.incrementAndGet();
+        service.submit(() -> {
+            Listener l = listener;
+            if (l != null) {
+                l.onCommandSent(command);
             }
-            return;
-        }
-        busy = true;
-        if (listener != null) {
-            listener.onCommandSent(next);
-        }
-        // Stub yanıt — gerçek adaptör yokken
-        String response = stubResponse(next);
-        busy = false;
-        if (listener != null) {
-            listener.onResponse(next, response);
-        }
-        pump();
-    }
-
-    private static String stubResponse(String command) {
-        if ("ATZ".equalsIgnoreCase(command)) {
-            return "ELM327 v1.5";
-        }
-        if ("03".equals(command)) {
-            // Mode 03 parse Sprint B; şimdilik NO DATA → UI mock'a düşer
-            return "NO DATA";
-        }
-        return "OK";
-    }
-
-    public List<String> snapshotPending() {
-        return new ArrayList<>(pending);
+            String response = service.transact(command);
+            l = listener;
+            if (l != null) {
+                l.onResponse(command, response);
+            }
+            if (pending.decrementAndGet() == 0 && l != null) {
+                l.onQueueIdle();
+            }
+        });
     }
 }

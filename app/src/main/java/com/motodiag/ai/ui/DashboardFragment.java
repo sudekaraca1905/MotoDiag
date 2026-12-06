@@ -33,7 +33,7 @@ public class DashboardFragment extends Fragment {
         refreshStatus();
         binding.btnReadCodes.setOnClickListener(v -> {
             Session session = Session.get();
-            // Stub AT kuyruğu: Mode 03 → NO DATA → mock fallback
+            // Mode 03 komutu (gerçek veya mock) kuyruğa girer, yanıt loga düşer; parse henüz yok → mock liste
             session.getSpp().getCommandQueue().enqueueReadDtcs();
             session.setLastDtcs(MockDtcRepository.sampleCodes());
             Navigation.findNavController(v).navigate(R.id.action_dashboard_to_dtc_list);
@@ -45,6 +45,8 @@ public class DashboardFragment extends Fragment {
         });
         binding.btnOpenChat.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_dashboard_to_chat));
+        binding.btnOpenTest.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_dashboard_to_test));
     }
 
     private void refreshStatus() {

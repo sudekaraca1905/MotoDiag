@@ -54,4 +54,12 @@
     <string name="chat_you">Siz: %1$s</string>
     <string name="chat_bot_hello">Bot: Merhaba. Seçili arıza kodu bağlamında soru sorabilirsiniz. Yanıtlar yer tutucudur (Sprint A).</string>
     <string name="chat_bot_placeholder">Bot: [%1$s] için yer tutucu yanıt — «%2$s». Bu bilgilendirme amaçlıdır; teşhis yerine geçmez. Sprint D\'de gerçek AI bağlanacak.</string>
+
+    <string name="btn_obd_test">Test / Log</string>
+    <string name="obd_test_title">OBD test ve log</string>
+    <string name="btn_run_test">Test sekansını çalıştır</string>
+    <string name="btn_share_log">Logu paylaş</string>
+    <string name="btn_clear_log">Temizle</string>
+    <string name="obd_cmd_hint">Komut (örn. 0100)</string>
+    <string name="log_no_file">Log dosyası yok</string>
 </resources>

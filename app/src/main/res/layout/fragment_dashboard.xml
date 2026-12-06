@@ -73,6 +73,17 @@
         app:icon="@drawable/ic_chat"
         app:strokeColor="?attr/colorOutline" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenTest"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/btn_obd_test"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_info"
+        app:strokeColor="?attr/colorOutline" />
+
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.Material3.CardView.Outlined"
         android:layout_width="match_parent"

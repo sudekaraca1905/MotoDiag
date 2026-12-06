@@ -1,6 +1,7 @@
 package com.motodiag.ai.ui;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.os.Bundle;
@@ -18,6 +19,7 @@ import androidx.navigation.Navigation;
 import com.motodiag.ai.R;
 import com.motodiag.ai.Session;
 import com.motodiag.ai.databinding.FragmentDeviceSelectBinding;
+import com.motodiag.ai.obd.SppConnectionService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,15 +101,38 @@ public class DeviceSelectFragment extends Fragment {
         }
         String address = addresses.get(idx);
         BluetoothAdapter adapterBt = BluetoothAdapter.getDefaultAdapter();
-        try {
-            BluetoothDevice device = adapterBt != null ? adapterBt.getRemoteDevice(address) : null;
-            if (device != null) {
-                Session.get().getSpp().connectStub(device);
-            } else {
-                Session.get().getSpp().connectStub(labels.get(idx), address);
+        if (adapterBt == null) {
+            return;
+        }
+        final SppConnectionService spp = Session.get().getSpp();
+        binding.btnConnect.setEnabled(false);
+        spp.setCallback((state, detail) -> {
+            Activity act = getActivity();
+            if (act == null) {
+                return;
             }
-            Navigation.findNavController(requireView()).navigate(R.id.action_device_to_dashboard);
-        } catch (Exception e) {
+            act.runOnUiThread(() -> {
+                if (binding == null) {
+                    return;
+                }
+                if (state == SppConnectionService.State.CONNECTED) {
+                    spp.setCallback(null);
+                    Navigation.findNavController(binding.getRoot())
+                            .navigate(R.id.action_device_to_dashboard);
+                } else if (state == SppConnectionService.State.FAILED) {
+                    spp.setCallback(null);
+                    binding.btnConnect.setEnabled(true);
+                    Toast.makeText(requireContext(), detail, Toast.LENGTH_LONG).show();
+                } else if (state == SppConnectionService.State.CONNECTING) {
+                    Toast.makeText(requireContext(), detail, Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+        try {
+            spp.connect(adapterBt.getRemoteDevice(address));
+        } catch (IllegalArgumentException e) {
+            spp.setCallback(null);
+            binding.btnConnect.setEnabled(true);
             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
@@ -115,6 +140,7 @@ public class DeviceSelectFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        Session.get().getSpp().setCallback(null);
         binding = null;
     }
 }

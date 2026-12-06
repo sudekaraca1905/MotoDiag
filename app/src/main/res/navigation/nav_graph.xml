@@ -41,6 +41,9 @@
             android:id="@+id/action_dashboard_to_chat"
             app:destination="@id/aiChatFragment" />
         <action
+            android:id="@+id/action_dashboard_to_test"
+            app:destination="@id/obdTestFragment" />
+        <action
             android:id="@+id/action_dashboard_to_device"
             app:destination="@id/deviceSelectFragment"
             app:popUpTo="@id/deviceSelectFragment"
@@ -69,4 +72,9 @@
         android:id="@+id/aiChatFragment"
         android:name="com.motodiag.ai.ui.AiChatFragment"
         android:label="@string/ai_chat_title" />
+
+    <fragment
+        android:id="@+id/obdTestFragment"
+        android:name="com.motodiag.ai.ui.ObdTestFragment"
+        android:label="@string/obd_test_title" />
 </navigation>
