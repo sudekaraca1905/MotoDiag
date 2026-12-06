@@ -39,6 +39,14 @@ public class PermissionsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         binding.btnRequestPermissions.setOnClickListener(v -> requestNeeded());
+        View.OnClickListener checkClick = v -> {
+            if (!hasAll()) {
+                requestNeeded();
+            }
+            updateStatus(); // işareti gerçek izin durumuna geri çek
+        };
+        binding.chkBluetooth.setOnClickListener(checkClick);
+        binding.chkLocation.setOnClickListener(checkClick);
         binding.btnContinue.setOnClickListener(v -> {
             Session.get().setPermissionsDone(true);
             Navigation.findNavController(v).navigate(R.id.action_permissions_to_device);
@@ -72,6 +80,31 @@ public class PermissionsFragment extends Fragment {
                 ? getString(R.string.permissions_granted)
                 : getString(R.string.permissions_needed));
         binding.btnContinue.setEnabled(ok || true); // Sprint A: UI akışı için devam serbest
+
+        boolean s = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+        // Android 12+: BLUETOOTH_CONNECT + SCAN; eski sürümlerde BLUETOOTH izinleri normal izindir (otomatik verilir)
+        binding.chkBluetooth.setChecked(!s || (granted(Manifest.permission.BLUETOOTH_CONNECT)
+                && granted(Manifest.permission.BLUETOOTH_SCAN)));
+        // Konum yalnızca Android 11 ve altında Bluetooth Classic taraması için gerekir
+        if (s) {
+            binding.chkLocation.setChecked(true);
+            binding.chkLocation.setEnabled(false);
+        } else {
+            binding.chkLocation.setChecked(granted(Manifest.permission.ACCESS_FINE_LOCATION));
+        }
+    }
+
+    private boolean granted(String permission) {
+        return ContextCompat.checkSelfPermission(requireContext(), permission)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding != null) {
+            updateStatus(); // kullanıcı izni ayarlardan verip dönmüş olabilir
+        }
     }
 
     private boolean hasAll() {

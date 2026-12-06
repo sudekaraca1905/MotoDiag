@@ -34,14 +34,12 @@
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <!-- Görsel durum göstergesi; işaretleme Java tarafında bağlanacak -->
+    <!-- Tıklayınca izin ister; işaret gerçek izin durumunu gösterir (Java tarafı) -->
     <CheckBox
         android:id="@+id/chkBluetooth"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:clickable="false"
-        android:focusable="false"
         android:text="@string/perm_bluetooth"
         android:textColor="?attr/colorOnSurface" />
 
@@ -49,8 +47,6 @@
         android:id="@+id/chkLocation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clickable="false"
-        android:focusable="false"
         android:text="@string/perm_location_classic"
         android:textColor="?attr/colorOnSurface" />
 
