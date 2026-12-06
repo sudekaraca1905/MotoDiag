@@ -82,4 +82,12 @@
     <string name="live_timing">Ateşleme avansı</string>
     <string name="live_voltage">Akü / sistem voltajı</string>
     <string name="live_note">Gösterilmeyen (—) değerleri ECU desteklemiyor olabilir.</string>
+    <string name="status_lost">Bağlantı koptu</string>
+    <string name="conn_lost_title">Bağlantı koptu</string>
+    <string name="conn_lost_message">ELM327 ile bağlantı kesildi (%1$s).\n\nAdaptörün OBD soketinde takılı ve kontağın açık olduğundan emin olup yeniden bağlanmayı deneyin.</string>
+    <string name="conn_reconnect">Yeniden bağlan</string>
+    <string name="conn_choose_device">Cihaz seç</string>
+    <string name="conn_close">Kapat</string>
+    <string name="conn_reconnecting">Yeniden bağlanılıyor…</string>
+    <string name="conn_reconnected">Yeniden bağlandı</string>
 </resources>

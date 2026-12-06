@@ -6,6 +6,9 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.os.SystemClock;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -15,6 +18,8 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Bluetooth Classic SPP (RFCOMM) bağlantısı — ELM327.
@@ -37,7 +42,17 @@ public class SppConnectionService {
         void onStateChanged(State state, String detail);
     }
 
+    /** Kurulmuş bir bağlantı beklenmedik şekilde koptuğunda çağrılır (arka plan thread'i). */
+    public interface LostListener {
+        void onConnectionLost(String reason);
+    }
+
+    private static final long HEARTBEAT_SECONDS = 5;
+
     private volatile State state = State.DISCONNECTED;
+    private final MutableLiveData<State> stateLive = new MutableLiveData<>(State.DISCONNECTED);
+    private volatile LostListener lostListener;
+    private volatile BluetoothDevice lastDevice;
     private volatile String deviceName;
     private volatile String deviceAddress;
     private volatile Callback callback;
@@ -53,6 +68,25 @@ public class SppConnectionService {
         return t;
     });
     private final AtCommandQueue commandQueue = new AtCommandQueue(this);
+    private final ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "elm327-heartbeat");
+        t.setDaemon(true);
+        return t;
+    });
+
+    public SppConnectionService() {
+        // Boştayken bağlantının sağ olduğunu kontrol eder. ATRV yalnızca adaptörün
+        // besleme voltajını okur, araç veri yoluna (CAN) mesaj göndermez.
+        heartbeat.scheduleWithFixedDelay(() -> {
+            if (state == State.CONNECTED && !mock && commandQueue.getPendingCount() == 0) {
+                io.execute(() -> {
+                    if (state == State.CONNECTED && !mock) {
+                        transact("ATRV", false);
+                    }
+                });
+            }
+        }, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS);
+    }
 
     public AtCommandQueue getCommandQueue() {
         return commandQueue;
@@ -82,6 +116,30 @@ public class SppConnectionService {
         this.callback = callback;
     }
 
+    public void setLostListener(LostListener listener) {
+        this.lostListener = listener;
+    }
+
+    /** Durum değişince UI'ı güncellemek için (her thread'den güvenli). */
+    public LiveData<State> getStateLive() {
+        return stateLive;
+    }
+
+    /** Son gerçek cihaza yeniden bağlanılabilir mi? */
+    public boolean canReconnect() {
+        return lastDevice != null && !mock;
+    }
+
+    public void reconnect() {
+        BluetoothDevice d = lastDevice;
+        if (d == null) {
+            setState(State.FAILED, "Yeniden bağlanılacak cihaz yok");
+            return;
+        }
+        ObdLogger.get().log("##", "Yeniden bağlanılıyor");
+        connect(d);
+    }
+
     void submit(Runnable r) {
         io.execute(r);
     }
@@ -106,6 +164,7 @@ public class SppConnectionService {
             setState(State.FAILED, "Cihaz yok");
             return;
         }
+        lastDevice = device;
         final String name = safeName(device);
         final String address = device.getAddress();
         ObdLogger.get().log("##", "Bağlanılıyor: " + name + " (" + address + ")");
@@ -154,12 +213,13 @@ public class SppConnectionService {
     }
 
     public void disconnect() {
-        closeQuietly();
+        lastDevice = null; // kullanıcı kendisi kesti; "koptu" uyarısı çıkmasın
         mock = false;
         deviceName = null;
         deviceAddress = null;
         ObdLogger.get().log("##", "Bağlantı kesildi");
-        setState(State.DISCONNECTED, "Bağlantı kesildi");
+        setState(State.DISCONNECTED, "Bağlantı kesildi"); // önce durum, sonra soket (yanlış "koptu" uyarısını önler)
+        closeQuietly();
     }
 
     // ----------------------------------------------------------------- komutlar
@@ -169,8 +229,15 @@ public class SppConnectionService {
      * Yalnızca IO thread'inde çağrılmalı ({@link AtCommandQueue} bunu sağlar).
      */
     String transact(String command) {
+        return transact(command, true);
+    }
+
+    /** log=false: başarılı komut loglanmaz (heartbeat için); hata ve zaman aşımı yine loglanır. */
+    private String transact(String command, boolean log) {
         final String cmd = command.trim();
-        ObdLogger.get().log(">>", cmd);
+        if (log) {
+            ObdLogger.get().log(">>", cmd);
+        }
 
         if (mock) {
             String r = mockResponse(cmd);
@@ -216,12 +283,15 @@ public class SppConnectionService {
                 }
             }
             String resp = clean(sb);
-            ObdLogger.get().log("<<", resp.replace("\n", " | ") + (prompt ? "" : "   [ZAMAN AŞIMI]"));
+            if (log || !prompt) {
+                if (!log) {
+                    ObdLogger.get().log(">>", cmd + "   [heartbeat]");
+                }
+                ObdLogger.get().log("<<", resp.replace("\n", " | ") + (prompt ? "" : "   [ZAMAN AŞIMI]"));
+            }
             return resp;
         } catch (IOException e) {
-            ObdLogger.get().log("!!", "I/O hatası: " + e.getMessage());
-            closeQuietly();
-            setState(State.FAILED, "Bağlantı koptu: " + e.getMessage());
+            handleConnectionLost(e.getMessage());
             return "ERROR";
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -315,8 +385,20 @@ public class SppConnectionService {
         }
     }
 
+    private void handleConnectionLost(String reason) {
+        boolean wasConnected = state == State.CONNECTED && lastDevice != null;
+        ObdLogger.get().log("!!", "Bağlantı koptu: " + reason);
+        closeQuietly();
+        setState(State.FAILED, "Bağlantı koptu: " + reason);
+        LostListener l = lostListener;
+        if (wasConnected && l != null) {
+            l.onConnectionLost(reason);
+        }
+    }
+
     private void setState(State newState, String detail) {
         state = newState;
+        stateLive.postValue(newState);
         Callback cb = callback;
         if (cb != null) {
             cb.onStateChanged(newState, detail);

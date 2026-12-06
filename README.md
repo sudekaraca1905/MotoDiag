@@ -10,6 +10,7 @@ Motosiklet OBD-II arıza kodlarını (DTC) ELM327 Bluetooth adaptörüyle okuyan
 | AT komut kuyruğu ve başlatma sekansı (ATZ, ATE0, ATL0, ATH0, ATSP0) | Çalışıyor |
 | Mode 03 arıza kodu okuma ve çözme | Çalışıyor (CAN, çok çerçeveli CAN, eski protokol formatı) |
 | Canlı veri (Mode 01): devir, hız, soğutma suyu, gaz kelebeği, motor yükü, MAP, emme havası, ateşleme avansı, akü voltajı | Çalışıyor |
+| Bağlantı kopma algılama, uyarı ve yeniden bağlanma | Eklendi, gerçek cihazda denenmedi |
 | Test / Log ekranı: elle komut, test sekansı, log paylaşma | Çalışıyor |
 | DTC açıklama sözlüğü | Küçük (17 genel OBD-II kodu); üreticiye özel kodlar yok |
 | AI sohbet | Yer tutucu yanıt veriyor, gerçek AI bağlı değil |
@@ -43,7 +44,7 @@ Ana panel → Test / Log:
 
 Tek modül `:app`, paket `com.motodiag.ai`, minSdk 26, Java 11, ViewBinding, Navigation.
 
-- `obd/SppConnectionService`: RFCOMM bağlantısı, komut gönderme ve yanıt okuma (`>` istemine kadar). Tüm işler tek bir arka plan thread'inde sırayla yapılır. Mock mod burada.
+- `obd/SppConnectionService`: RFCOMM bağlantısı, komut gönderme ve yanıt okuma (`>` istemine kadar). Tüm işler tek bir arka plan thread'inde sırayla yapılır. Mock mod, bağlantı kopma algılama ve 5 saniyede bir `ATRV` ile bağlantı kontrolü (heartbeat) burada.
 - `obd/AtCommandQueue`: komut kuyruğu, yanıt handler'ları, başlatma ve test sekansları.
 - `obd/DtcParser`: Mode 03 yanıtını çözer (saf Java).
 - `obd/PidParser`: Mode 01 yanıtlarını çözer ve biçimler (saf Java).
@@ -57,7 +58,7 @@ Tek modül `:app`, paket `com.motodiag.ai`, minSdk 26, Java 11, ViewBinding, Nav
 
 - Canlı veri turu her seferinde 9 komut gönderir; adaptöre ve ECU'ya bağlı olarak tur yaklaşık bir saniye sürebilir.
 - ECU'nun desteklemediği PID'ler ekranda `—` olarak görünür.
-- Bağlantı koparsa otomatik yeniden bağlanma yok; Cihaz seçimi ekranından tekrar bağlanılır.
+- Bağlantı koparsa uygulama uyarı gösterir; yeniden bağlanma kullanıcı onayıyla yapılır (otomatik değil).
 - Mode 03 dışında Mode 07 (bekleyen kodlar) ve Mode 04 (kod silme) yok.
 
 ## Yapılacaklar
@@ -65,4 +66,3 @@ Tek modül `:app`, paket `com.motodiag.ai`, minSdk 26, Java 11, ViewBinding, Nav
 - Gerçek AI sohbet entegrasyonu (arıza kodu bağlamıyla).
 - DTC sözlüğünü genişletmek.
 - Gerçek bir arıza koduyla Mode 03 doğrulaması.
-- Bağlantı koptuğunda kullanıcıya net uyarı ve yeniden bağlanma.

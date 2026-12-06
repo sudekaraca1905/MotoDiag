@@ -33,6 +33,7 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         refreshStatus();
+        Session.get().getSpp().getStateLive().observe(getViewLifecycleOwner(), st -> refreshStatus());
         String summary = Session.get().getLastReadSummary();
         if (summary != null) {
             binding.txtLastRead.setText(summary);
@@ -96,6 +97,8 @@ public class DashboardFragment extends Fragment {
             binding.txtConnectionStatus.setText(
                     getString(R.string.status_connected, spp.getDeviceName())
                             + (spp.isMock() ? " (mock)" : ""));
+        } else if (spp.getState() == SppConnectionService.State.FAILED) {
+            binding.txtConnectionStatus.setText(R.string.status_lost);
         } else {
             binding.txtConnectionStatus.setText(R.string.status_disconnected);
         }
