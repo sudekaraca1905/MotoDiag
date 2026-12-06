@@ -45,8 +45,7 @@ public class DtcListFragment extends Fragment {
         Session session = Session.get();
         SppConnectionService spp = session.getSpp();
         if (spp.isMock()) {
-            session.setLastDtcs(MockDtcRepository.sampleCodes());
-            session.setDtcRead(true);
+            DtcReader.record(MockDtcRepository.sampleCodes(), true);
             bindList();
             return;
         }

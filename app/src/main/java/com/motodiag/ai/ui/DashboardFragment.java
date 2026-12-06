@@ -56,8 +56,7 @@ public class DashboardFragment extends Fragment {
         SppConnectionService spp = session.getSpp();
         if (spp.isMock()) {
             // Mock mod: UI geliştirmek için örnek liste
-            session.setLastDtcs(MockDtcRepository.sampleCodes());
-            session.setDtcRead(true);
+            DtcReader.record(MockDtcRepository.sampleCodes(), true);
             Navigation.findNavController(binding.getRoot()).navigate(R.id.action_dashboard_to_dtc_list);
             return;
         }
