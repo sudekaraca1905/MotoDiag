@@ -74,6 +74,17 @@
         app:strokeColor="?attr/colorOutline" />
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenLive"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/btn_live_data"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_refresh"
+        app:strokeColor="?attr/colorOutline" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnOpenTest"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"

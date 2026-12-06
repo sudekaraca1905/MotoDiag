@@ -16,6 +16,8 @@ public final class Session {
     private final SppConnectionService spp = new SppConnectionService();
     private final List<DtcCode> lastDtcs = new ArrayList<>();
     private DtcCode selectedDtc;
+    private boolean dtcRead;
+    private String lastReadSummary;
 
     private Session() {
     }
@@ -53,6 +55,23 @@ public final class Session {
         if (codes != null) {
             lastDtcs.addAll(codes);
         }
+    }
+
+    /** En az bir kez Mode 03 okuması tamamlandı mı (liste boş olsa bile). */
+    public boolean isDtcRead() {
+        return dtcRead;
+    }
+
+    public void setDtcRead(boolean dtcRead) {
+        this.dtcRead = dtcRead;
+    }
+
+    public String getLastReadSummary() {
+        return lastReadSummary;
+    }
+
+    public void setLastReadSummary(String lastReadSummary) {
+        this.lastReadSummary = lastReadSummary;
     }
 
     public DtcCode getSelectedDtc() {

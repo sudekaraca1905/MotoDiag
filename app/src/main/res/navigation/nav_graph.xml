@@ -41,6 +41,9 @@
             android:id="@+id/action_dashboard_to_chat"
             app:destination="@id/aiChatFragment" />
         <action
+            android:id="@+id/action_dashboard_to_live"
+            app:destination="@id/liveDataFragment" />
+        <action
             android:id="@+id/action_dashboard_to_test"
             app:destination="@id/obdTestFragment" />
         <action
@@ -77,4 +80,9 @@
         android:id="@+id/obdTestFragment"
         android:name="com.motodiag.ai.ui.ObdTestFragment"
         android:label="@string/obd_test_title" />
+
+    <fragment
+        android:id="@+id/liveDataFragment"
+        android:name="com.motodiag.ai.ui.LiveDataFragment"
+        android:label="@string/live_title" />
 </navigation>

@@ -17,6 +17,11 @@ public class AtCommandQueue {
         void onQueueIdle();
     }
 
+    /** Tek bir komutun yanıtı için; arka plan thread'inde çağrılır. */
+    public interface ResponseHandler {
+        void onResponse(String response);
+    }
+
     private final SppConnectionService service;
     private final AtomicInteger pending = new AtomicInteger();
     private volatile Listener listener;
@@ -60,6 +65,10 @@ public class AtCommandQueue {
     }
 
     public void enqueue(final String command) {
+        enqueue(command, null);
+    }
+
+    public void enqueue(final String command, final ResponseHandler handler) {
         pending.incrementAndGet();
         service.submit(() -> {
             Listener l = listener;
@@ -70,6 +79,9 @@ public class AtCommandQueue {
             l = listener;
             if (l != null) {
                 l.onResponse(command, response);
+            }
+            if (handler != null) {
+                handler.onResponse(response);
             }
             if (pending.decrementAndGet() == 0 && l != null) {
                 l.onQueueIdle();

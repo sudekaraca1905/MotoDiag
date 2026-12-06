@@ -29,6 +29,10 @@ public final class MockDtcRepository {
                         + " Bu bilgi bilgilendirme amaçlıdır; teşhis yerine geçmez.";
             }
         }
+        String known = DtcDictionary.lookup(code);
+        if (known != null) {
+            return known + " Bu bilgi bilgilendirme amaçlıdır; teşhis yerine geçmez.";
+        }
         return "Kod sözlükte yok. Bilgilendirme amaçlı genel not: servis / yetkili kontrol önerilir.";
     }
 }

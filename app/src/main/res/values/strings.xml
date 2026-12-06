@@ -62,4 +62,24 @@
     <string name="btn_clear_log">Temizle</string>
     <string name="obd_cmd_hint">Komut (örn. 0100)</string>
     <string name="log_no_file">Log dosyası yok</string>
+    <string name="dtc_none">Kayıtlı arıza kodu yok.</string>
+    <string name="dtc_read_failed">Okunamadı: %1$s</string>
+
+    <string name="btn_live_data">Canlı veri</string>
+    <string name="live_title">Canlı veri</string>
+    <string name="live_start">Başlat</string>
+    <string name="live_stop">Durdur</string>
+    <string name="live_reading">Okunuyor…</string>
+    <string name="live_stopped">Durduruldu</string>
+    <string name="live_lost">Bağlantı koptu</string>
+    <string name="live_rpm">Devir</string>
+    <string name="live_speed">Hız</string>
+    <string name="live_coolant">Soğutma suyu sıcaklığı</string>
+    <string name="live_throttle">Gaz kelebeği</string>
+    <string name="live_load">Motor yükü</string>
+    <string name="live_map">Emme manifold basıncı (MAP)</string>
+    <string name="live_iat">Emme havası sıcaklığı</string>
+    <string name="live_timing">Ateşleme avansı</string>
+    <string name="live_voltage">Akü / sistem voltajı</string>
+    <string name="live_note">Gösterilmeyen (—) değerleri ECU desteklemiyor olabilir.</string>
 </resources>

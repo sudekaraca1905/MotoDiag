@@ -262,7 +262,28 @@ public class SppConnectionService {
         if ("03".equals(command)) {
             return "NO DATA";
         }
-        return "OK";
+        switch (command.toUpperCase(Locale.US)) {
+            case "ATRV":
+                return "12.6V";
+            case "010C":
+                return "41 0C 0F A0";
+            case "010D":
+                return "41 0D 00";
+            case "0105":
+                return "41 05 5A";
+            case "0111":
+                return "41 11 33";
+            case "0104":
+                return "41 04 40";
+            case "010B":
+                return "41 0B 23";
+            case "010F":
+                return "41 0F 3C";
+            case "010E":
+                return "41 0E 8C";
+            default:
+                return "OK";
+        }
     }
 
     // --------------------------------------------------------------- yardımcılar

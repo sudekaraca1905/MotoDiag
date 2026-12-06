@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,6 +15,7 @@ import com.motodiag.ai.R;
 import com.motodiag.ai.Session;
 import com.motodiag.ai.data.MockDtcRepository;
 import com.motodiag.ai.databinding.FragmentDashboardBinding;
+import com.motodiag.ai.obd.DtcReader;
 import com.motodiag.ai.obd.SppConnectionService;
 
 public class DashboardFragment extends Fragment {
@@ -31,13 +33,11 @@ public class DashboardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         refreshStatus();
-        binding.btnReadCodes.setOnClickListener(v -> {
-            Session session = Session.get();
-            // Mode 03 komutu (gerçek veya mock) kuyruğa girer, yanıt loga düşer; parse henüz yok → mock liste
-            session.getSpp().getCommandQueue().enqueueReadDtcs();
-            session.setLastDtcs(MockDtcRepository.sampleCodes());
-            Navigation.findNavController(v).navigate(R.id.action_dashboard_to_dtc_list);
-        });
+        String summary = Session.get().getLastReadSummary();
+        if (summary != null) {
+            binding.txtLastRead.setText(summary);
+        }
+        binding.btnReadCodes.setOnClickListener(v -> readCodes());
         binding.btnDisconnect.setOnClickListener(v -> {
             Session.get().getSpp().disconnect();
             refreshStatus();
@@ -45,15 +45,58 @@ public class DashboardFragment extends Fragment {
         });
         binding.btnOpenChat.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_dashboard_to_chat));
+        binding.btnOpenLive.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_dashboard_to_live));
         binding.btnOpenTest.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_dashboard_to_test));
+    }
+
+    private void readCodes() {
+        Session session = Session.get();
+        SppConnectionService spp = session.getSpp();
+        if (spp.isMock()) {
+            // Mock mod: UI geliştirmek için örnek liste
+            session.setLastDtcs(MockDtcRepository.sampleCodes());
+            session.setDtcRead(true);
+            Navigation.findNavController(binding.getRoot()).navigate(R.id.action_dashboard_to_dtc_list);
+            return;
+        }
+        if (!spp.isConnected()) {
+            Toast.makeText(requireContext(), R.string.status_disconnected, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        binding.btnReadCodes.setEnabled(false);
+        DtcReader.read(spp, result -> {
+            FragmentDashboardBinding b = binding;
+            if (b == null) {
+                return;
+            }
+            b.getRoot().post(() -> {
+                if (binding == null) {
+                    return;
+                }
+                binding.btnReadCodes.setEnabled(true);
+                if (result.ok) {
+                    String summary = Session.get().getLastReadSummary();
+                    if (summary != null) {
+                        binding.txtLastRead.setText(summary);
+                    }
+                    Navigation.findNavController(binding.getRoot())
+                            .navigate(R.id.action_dashboard_to_dtc_list);
+                } else {
+                    Toast.makeText(requireContext(),
+                            getString(R.string.dtc_read_failed, result.error), Toast.LENGTH_LONG).show();
+                }
+            });
+        });
     }
 
     private void refreshStatus() {
         SppConnectionService spp = Session.get().getSpp();
         if (spp.isConnected()) {
             binding.txtConnectionStatus.setText(
-                    getString(R.string.status_connected, spp.getDeviceName()));
+                    getString(R.string.status_connected, spp.getDeviceName())
+                            + (spp.isMock() ? " (mock)" : ""));
         } else {
             binding.txtConnectionStatus.setText(R.string.status_disconnected);
         }
