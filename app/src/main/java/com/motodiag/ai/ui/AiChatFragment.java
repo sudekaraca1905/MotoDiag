@@ -13,16 +13,19 @@ import androidx.fragment.app.Fragment;
 import com.motodiag.ai.R;
 import com.motodiag.ai.Session;
 import com.motodiag.ai.chat.GeminiClient;
+import com.motodiag.ai.chat.LiveSnapshotReader;
 import com.motodiag.ai.data.DtcDictionary;
 import com.motodiag.ai.databinding.FragmentAiChatBinding;
 import com.motodiag.ai.model.DtcCode;
+import com.motodiag.ai.obd.SppConnectionService;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * AI sohbet ekranı.
- * Kullanıcının sorusu, seçili arıza kodu ve son okuma bilgisiyle birlikte Gemini'ye gönderilir.
+ * Soru gönderilince önce adaptörden anlık bir canlı veri turu okunur; ardından soru,
+ * seçili arıza kodu, son okuma bilgisi ve canlı verilerle birlikte Gemini'ye gönderilir.
  */
 public class AiChatFragment extends Fragment {
 
@@ -30,12 +33,15 @@ public class AiChatFragment extends Fragment {
             "Bot: Merhaba! Ben MotoDiag AI asistanıyım. Seçili arıza kodu veya motosikletinizdeki "
                     + "belirtiler hakkında soru sorabilirsiniz. Yanıtlarım bilgilendirme amaçlıdır, "
                     + "servis teşhisinin yerine geçmez.";
-    private static final String BOT_TYPING = "Bot: yazıyor…";
+    private static final String BOT_TYPING = "Bot: canlı veriler okunuyor, yanıt hazırlanıyor…";
 
     private FragmentAiChatBinding binding;
     private final List<String> messages = new ArrayList<>();
     private ArrayAdapter<String> adapter;
     private GeminiClient gemini;
+    /** Canlı veri okunurken true; bu sırada yeni mesaj gönderilemez. */
+    private boolean readingLive = false;
+    private boolean destroyed = false;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -72,7 +78,7 @@ public class AiChatFragment extends Fragment {
     }
 
     private void sendMessage() {
-        if (binding == null || gemini.isBusy()) {
+        if (binding == null || readingLive || gemini.isBusy()) {
             return;
         }
         String text = binding.editMessage.getText() != null
@@ -87,18 +93,28 @@ public class AiChatFragment extends Fragment {
         refreshList();
         binding.editMessage.setText("");
 
-        gemini.send(text, buildAiContext(), new GeminiClient.Callback() {
-            @Override
-            public void onSuccess(String reply) {
-                replaceTyping(typingIndex, "Bot: " + cleanMarkdown(reply));
-            }
-
-            @Override
-            public void onError(String message) {
-                replaceTyping(typingIndex, "Bot: ⚠ " + message);
-            }
-        });
+        readingLive = true;
         updateSendButton();
+
+        // 1) Anlık canlı veriyi oku, 2) soruyu bu verilerle birlikte AI'ye gönder.
+        LiveSnapshotReader.read(snapshot -> {
+            readingLive = false;
+            if (destroyed) {
+                return;
+            }
+            gemini.send(text, buildAiContext(snapshot), new GeminiClient.Callback() {
+                @Override
+                public void onSuccess(String reply) {
+                    replaceTyping(typingIndex, "Bot: " + cleanMarkdown(reply));
+                }
+
+                @Override
+                public void onError(String message) {
+                    replaceTyping(typingIndex, "Bot: ⚠ " + message);
+                }
+            });
+            updateSendButton();
+        });
     }
 
     /** "yazıyor…" satırını gelen yanıtla değiştirir. */
@@ -124,15 +140,24 @@ public class AiChatFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        boolean busy = gemini.isBusy();
+        boolean busy = readingLive || gemini.isBusy();
         binding.btnSend.setEnabled(!busy);
         binding.btnSend.setAlpha(busy ? 0.5f : 1f);
     }
 
-    /** AI'ye gönderilecek bağlam metnini Session'daki bilgilerden oluşturur. */
-    private String buildAiContext() {
+    /** AI'ye gönderilecek bağlam metnini Session'daki bilgilerden ve anlık canlı veriden oluşturur. */
+    private String buildAiContext(String liveSnapshot) {
         Session s = Session.get();
         StringBuilder sb = new StringBuilder();
+
+        SppConnectionService spp = s.getSpp();
+        if (spp.isConnected()) {
+            sb.append("Bağlantı: adaptöre bağlı")
+                    .append(spp.isMock() ? " (mock / sahte test modu)" : " (gerçek motosiklet)")
+                    .append('\n');
+        } else {
+            sb.append("Bağlantı: adaptöre bağlı değil, canlı veri yok.\n");
+        }
 
         DtcCode selected = s.getSelectedDtc();
         if (selected != null) {
@@ -161,6 +186,10 @@ public class AiChatFragment extends Fragment {
         if (summary != null && !summary.trim().isEmpty()) {
             sb.append("Son okuma özeti: ").append(summary.trim()).append('\n');
         }
+
+        if (liveSnapshot != null && !liveSnapshot.trim().isEmpty()) {
+            sb.append('\n').append(liveSnapshot.trim()).append('\n');
+        }
         return sb.toString();
     }
 
@@ -176,7 +205,7 @@ public class AiChatFragment extends Fragment {
             } else if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
                 l = "• " + trimmed.substring(2);
             }
-            sb.append(l).append('\n');
+            sb.append(l.replace("*", "")).append('\n');
         }
         return sb.toString().trim();
     }
@@ -190,6 +219,7 @@ public class AiChatFragment extends Fragment {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        destroyed = true;
         if (gemini != null) {
             gemini.shutdown();
         }
