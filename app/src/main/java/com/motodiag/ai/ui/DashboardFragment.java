@@ -44,8 +44,12 @@ public class DashboardFragment extends Fragment {
             refreshStatus();
             Navigation.findNavController(v).navigate(R.id.action_dashboard_to_device);
         });
-        binding.btnOpenChat.setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_dashboard_to_chat));
+        binding.btnOpenChat.setOnClickListener(v -> {
+            // Ana panelden açılan sohbette tek bir kod seçili olmasın;
+            // AI yine son okumadaki tüm kodları bağlam olarak görür.
+            Session.get().setSelectedDtc(null);
+            Navigation.findNavController(v).navigate(R.id.action_dashboard_to_chat);
+        });
         binding.btnOpenLive.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_dashboard_to_live));
         binding.btnOpenTest.setOnClickListener(v ->
