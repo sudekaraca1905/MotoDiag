@@ -2,14 +2,21 @@ plugins {
     id 'com.android.application'
 }
 
-// local.properties dosyasındaki GEMINI_API_KEY değerini okur.
-// Bu dosya GitHub'a gönderilmez; her geliştirici kendi anahtarını kendi bilgisayarına yazar.
-def localProps = new Properties()
-def localPropsFile = rootProject.file('local.properties')
-if (localPropsFile.exists()) {
-    localPropsFile.withInputStream { stream -> localProps.load(stream) }
+// Gemini API anahtarı proje kökündeki secrets.properties dosyasından okunur.
+// Bu dosya (gizli) repoda tutulur; anahtar değişince sadece bu dosya güncellenir.
+// secrets.properties yoksa ya da anahtar boşsa local.properties dosyasına bakılır.
+def readProps = { String fileName ->
+    def props = new Properties()
+    def f = rootProject.file(fileName)
+    if (f.exists()) {
+        f.withInputStream { stream -> props.load(stream) }
+    }
+    return props
 }
-def geminiApiKey = localProps.getProperty('GEMINI_API_KEY', '')
+def geminiApiKey = readProps('secrets.properties').getProperty('GEMINI_API_KEY', '').trim()
+if (geminiApiKey.isEmpty()) {
+    geminiApiKey = readProps('local.properties').getProperty('GEMINI_API_KEY', '').trim()
+}
 
 android {
     namespace 'com.motodiag.ai'
