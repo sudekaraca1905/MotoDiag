@@ -67,7 +67,16 @@ public class GeminiClient {
                     + "ilgilendiren durumlarda motosikletin kullanılmamasını ve yetkili servise gidilmesini açıkça söyle.\n"
                     + "7. Sen profesyonel servis teşhisinin yerine geçmezsin. Karmaşık onarımlar için servise yönlendir.\n"
                     + "8. Motosiklet ve araç arızaları dışındaki konulara girme; kibarca konuya geri dön.\n"
-                    + "9. Veri 'mock' (sahte test verisi) olarak işaretliyse, bunun gerçek araç verisi olmadığını hatırlat.";
+                    + "9. Veri 'mock' (sahte test verisi) olarak işaretliyse, bunun gerçek araç verisi olmadığını hatırlat.\n"
+                    + "10. Bağlamda anlık canlı veriler varsa ve kullanıcı bir belirti anlatıyorsa (tekleme, titreme, zor çalışma, "
+                    + "güç kaybı, ısınma, stop etme gibi), yanıtına 'Şu anki değerleriniz:' başlıklı kısa bir bölümle başla. "
+                    + "Bu bölümde belirtiyle ilgili 2-4 değeri sayısı ve birimiyle yaz ve her birinin normal görünüp görünmediğini "
+                    + "tek cümleyle söyle. Ardından bu değerleri arıza kodlarıyla birlikte yorumla.\n"
+                    + "11. Normal aralıklar motor tipine göre değişir; kesin olmadığında 'genellikle' gibi ifadeler kullan. "
+                    + "Devir ve hıza bakarak motorun durduğunu, rölantide mi yoksa yolda mı olduğunu çıkar ve yorumu buna göre yap.\n"
+                    + "12. 'Okunamadı' olarak işaretli değerler hakkında yorum yapma. Canlı veri hiç yoksa, gerekiyorsa kullanıcıya "
+                    + "adaptöre bağlanıp kontağı açmasını öner.\n"
+                    + "13. Markdown kullanma (yıldız, diyez işareti gibi); düz metin ve '•' ile başlayan maddeler kullan.";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -91,7 +100,7 @@ public class GeminiClient {
      * Kullanıcının mesajını AI'ye gönderir. Ana thread'den çağrılmalıdır.
      *
      * @param userMessage Kullanıcının yazdığı soru.
-     * @param context     Arıza kodu, açıklaması ve canlı veri gibi bağlam bilgisi. Boş olabilir.
+     * @param context     Arıza kodu, açıklaması ve anlık canlı veri gibi bağlam bilgisi. Boş olabilir.
      * @param callback    Sonuç geldiğinde çağrılır (ana thread'de).
      */
     public void send(final String userMessage, final String context, final Callback callback) {
@@ -103,6 +112,9 @@ public class GeminiClient {
         if (busy) {
             callback.onError("Önceki yanıt bekleniyor, lütfen biraz bekleyin.");
             return;
+        }
+        if (executor.isShutdown()) {
+            return; // ekran kapanmış
         }
         busy = true;
 
