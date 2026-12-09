@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// local.properties dosyasındaki GEMINI_API_KEY değerini okur.
+// Bu dosya GitHub'a gönderilmez; her geliştirici kendi anahtarını kendi bilgisayarına yazar.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { stream -> localProps.load(stream) }
+}
+def geminiApiKey = localProps.getProperty('GEMINI_API_KEY', '')
+
 android {
     namespace 'com.motodiag.ai'
     compileSdk 34
@@ -12,6 +21,9 @@ android {
         targetSdk 34
         versionCode 1
         versionName "0.1.0-sprintA"
+
+        // Koddan BuildConfig.GEMINI_API_KEY olarak erişilir.
+        buildConfigField "String", "GEMINI_API_KEY", "\"${geminiApiKey}\""
     }
 
     buildTypes {
@@ -28,6 +40,7 @@ android {
 
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 
