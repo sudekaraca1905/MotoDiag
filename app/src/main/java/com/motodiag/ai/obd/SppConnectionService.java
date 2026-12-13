@@ -148,8 +148,8 @@ public class SppConnectionService {
 
     /** Mock ELM327 (araç / adaptör yokken). */
     public void connectStub(String name, String address) {
+        mock = true; // önce: süren gerçek okumanın soket hatası "koptu" sayılmasın
         closeQuietly();
-        mock = true;
         deviceName = name;
         deviceAddress = address;
         ObdLogger.get().log("##", "Mock bağlantı: " + name);
@@ -386,7 +386,10 @@ public class SppConnectionService {
     }
 
     private void handleConnectionLost(String reason) {
-        boolean wasConnected = state == State.CONNECTED && lastDevice != null;
+        if (mock || state != State.CONNECTED) {
+            return; // bağlantıyı kullanıcı kesti / değiştirdi; bu bir kopma değil
+        }
+        boolean wasConnected = lastDevice != null;
         ObdLogger.get().log("!!", "Bağlantı koptu: " + reason);
         closeQuietly();
         setState(State.FAILED, "Bağlantı koptu: " + reason);

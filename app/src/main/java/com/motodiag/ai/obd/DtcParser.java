@@ -44,7 +44,34 @@ public final class DtcParser {
     private DtcParser() {
     }
 
+    /**
+     * ATDPN yanıtından protokol ailesini bulur: CAN ise true, eski protokol ise false,
+     * anlaşılamazsa null. Örnek: "A6" (otomatik, 6) → CAN; "3" → ISO 9141-2.
+     */
+    public static Boolean isCanProtocol(String atdpnResponse) {
+        if (atdpnResponse == null) {
+            return null;
+        }
+        String s = atdpnResponse.trim().toUpperCase(Locale.US);
+        if (s.length() == 2 && s.charAt(0) == 'A') {
+            s = s.substring(1); // "A" = otomatik seçildi
+        }
+        if (s.matches("[6-9A-C]")) {
+            return true;
+        }
+        if (s.matches("[1-5]")) {
+            return false;
+        }
+        return null;
+    }
+
+    /** Protokol bilinmiyorsa: biçim bayt sayısından tahmin edilir. */
     public static Result parse(String response) {
+        return parse(response, null);
+    }
+
+    /** @param can protokol CAN ise true, eski protokol ise false, bilinmiyorsa null. */
+    public static Result parse(String response, Boolean can) {
         if (response == null || response.trim().isEmpty()) {
             return fail("Boş yanıt");
         }
@@ -102,7 +129,9 @@ public final class DtcParser {
                 }
                 sawResponse = true;
                 List<Integer> rest = bytes.subList(1, bytes.size());
-                if (rest.size() % 2 == 1) {
+                // CAN'de 43'ten sonra her zaman kod sayısı gelir; sondaki 00 dolgu baytları sayılmaz.
+                boolean hasCount = can != null ? can : rest.size() % 2 == 1;
+                if (hasCount) {
                     readCanPairs(bytes, found);          // sayı baytı var (CAN)
                 } else {
                     readPairs(rest, 0, rest.size() / 2, true, found); // eski protokol

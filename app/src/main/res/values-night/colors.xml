@@ -11,4 +11,6 @@
     <color name="md_on_surface">#FFFFFF</color>
     <color name="md_on_surface_variant">#B0B0B0</color>
     <color name="md_outline">#444444</color>
+    <color name="chat_user_bubble">#2B6A94</color>
+    <color name="chat_user_text">#FFFFFF</color>
 </resources>

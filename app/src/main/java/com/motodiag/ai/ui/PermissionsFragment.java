@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -48,6 +49,11 @@ public class PermissionsFragment extends Fragment {
         binding.chkBluetooth.setOnClickListener(checkClick);
         binding.chkLocation.setOnClickListener(checkClick);
         binding.btnContinue.setOnClickListener(v -> {
+            if (!Session.get().isDisclaimerAccepted()) {
+                Toast.makeText(requireContext(), R.string.disclaimer_required, Toast.LENGTH_SHORT).show();
+                Navigation.findNavController(v).navigate(R.id.action_permissions_to_disclaimer);
+                return;
+            }
             Session.get().setPermissionsDone(true);
             Navigation.findNavController(v).navigate(R.id.action_permissions_to_device);
         });
@@ -79,7 +85,7 @@ public class PermissionsFragment extends Fragment {
         binding.txtPermissionStatus.setText(ok
                 ? getString(R.string.permissions_granted)
                 : getString(R.string.permissions_needed));
-        binding.btnContinue.setEnabled(ok || true); // Sprint A: UI akışı için devam serbest
+        // "Devam" izinsiz de açık kalır: mock mod Bluetooth izni istemez.
 
         boolean s = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
         // Android 12+: BLUETOOTH_CONNECT + SCAN; eski sürümlerde BLUETOOTH izinleri normal izindir (otomatik verilir)

@@ -30,14 +30,17 @@ public final class DtcReader {
     }
 
     public static void read(SppConnectionService spp, final Callback callback) {
-        spp.getCommandQueue().enqueue("03", response -> {
-            DtcParser.Result r = DtcParser.parse(response);
-            if (r.ok) {
-                record(r.codes, false);
-            }
-            if (callback != null) {
-                callback.onResult(r);
-            }
-        });
+        AtCommandQueue queue = spp.getCommandQueue();
+        queue.enqueue("03", response ->
+                // Protokol ilk OBD isteğinden sonra belli olur; bu yüzden ATDPN 03'ten sonra sorulur.
+                queue.enqueue("ATDPN", protocol -> {
+                    DtcParser.Result r = DtcParser.parse(response, DtcParser.isCanProtocol(protocol));
+                    if (r.ok) {
+                        record(r.codes, false);
+                    }
+                    if (callback != null) {
+                        callback.onResult(r);
+                    }
+                }));
     }
 }

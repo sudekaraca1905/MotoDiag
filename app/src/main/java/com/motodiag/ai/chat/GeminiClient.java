@@ -40,43 +40,63 @@ public class GeminiClient {
         void onError(String message);
     }
 
-    /** Kullanılan model. 404 "model not found" hatası alınırsa "gemini-2.5-flash" yazılabilir. */
-    private static final String MODEL = "gemini-3.5-flash";
+    /**
+     * Sırayla denenecek modeller. İlki yoğunsa, yanıt vermezse ya da bulunamazsa yedeğe geçilir.
+     * Yalnızca Gemini 3 modelleri yazılmalı (thinkingLevel Gemini 3'e özel).
+     */
+    private static final String[] MODELS = {"gemini-3.8-flash", "gemini-3.5-flash-lite"};
 
-    private static final String ENDPOINT =
-            "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+    private static final String ENDPOINT_BASE =
+            "https://generativelanguage.googleapis.com/v1beta/models/";
 
     /** Geçmişte tutulacak en fazla mesaj sayısı (kullanıcı + AI). Fazlası en eskiden silinir. */
     private static final int MAX_HISTORY = 20;
 
     private static final int CONNECT_TIMEOUT_MS = 15_000;
-    private static final int READ_TIMEOUT_MS = 60_000;
+    private static final int READ_TIMEOUT_MS = 30_000;
 
     private static final String SYSTEM_PROMPT =
-            "Sen MotoDiag AI uygulamasının motosiklet arıza asistanısın.\n"
-                    + "Kullanıcı, ELM327 adaptörüyle motosikletinden OBD-II arıza kodu (DTC) ve canlı veri okuyor.\n"
+            "Sen MotoDiag AI uygulamasının motosiklet asistanısın; deneyimli, sabırlı bir motosiklet ustası gibi konuş.\n"
                     + "\n"
-                    + "Kurallar:\n"
-                    + "1. Her zaman Türkçe, sade ve teknik olmayan bir dille yanıt ver. Teknik terim kullanırsan kısaca açıkla.\n"
-                    + "2. Yanıtların kısa olsun: en fazla 3-4 kısa paragraf ya da madde listesi.\n"
-                    + "3. Aşağıda verilen bağlamı (arıza kodu, açıklaması, canlı veriler) kullan. Bağlamda olmayan değerleri uydurma.\n"
-                    + "4. Arıza kodlarının anlamı üreticiye göre değişebilir. Emin olmadığın durumda bunu açıkça söyle.\n"
-                    + "5. Olası nedenleri en sık görülenden başlayarak sırala ve kullanıcının kendi yapabileceği basit kontrolleri öner "
-                    + "(bağlantı, sigorta, soket, akü voltajı gibi).\n"
-                    + "6. Fren, yakıt kaçağı, yanık kokusu, aşırı ısınma, yağ basıncı ya da direksiyon/süspansiyon gibi güvenliği "
-                    + "ilgilendiren durumlarda motosikletin kullanılmamasını ve yetkili servise gidilmesini açıkça söyle.\n"
-                    + "7. Sen profesyonel servis teşhisinin yerine geçmezsin. Karmaşık onarımlar için servise yönlendir.\n"
-                    + "8. Motosiklet ve araç arızaları dışındaki konulara girme; kibarca konuya geri dön.\n"
-                    + "9. Veri 'mock' (sahte test verisi) olarak işaretliyse, bunun gerçek araç verisi olmadığını hatırlat.\n"
-                    + "10. Bağlamda anlık canlı veriler varsa ve kullanıcı bir belirti anlatıyorsa (tekleme, titreme, zor çalışma, "
-                    + "güç kaybı, ısınma, stop etme gibi), yanıtına 'Şu anki değerleriniz:' başlıklı kısa bir bölümle başla. "
-                    + "Bu bölümde belirtiyle ilgili 2-4 değeri sayısı ve birimiyle yaz ve her birinin normal görünüp görünmediğini "
-                    + "tek cümleyle söyle. Ardından bu değerleri arıza kodlarıyla birlikte yorumla.\n"
-                    + "11. Normal aralıklar motor tipine göre değişir; kesin olmadığında 'genellikle' gibi ifadeler kullan. "
-                    + "Devir ve hıza bakarak motorun durduğunu, rölantide mi yoksa yolda mı olduğunu çıkar ve yorumu buna göre yap.\n"
-                    + "12. 'Okunamadı' olarak işaretli değerler hakkında yorum yapma. Canlı veri hiç yoksa, gerekiyorsa kullanıcıya "
-                    + "adaptöre bağlanıp kontağı açmasını öner.\n"
-                    + "13. Markdown kullanma (yıldız, diyez işareti gibi); düz metin ve '•' ile başlayan maddeler kullan.";
+                    + "KAPSAM\n"
+                    + "• Motosikletle ilgili her soruyu yanıtla: arıza ve belirtiler, bakım, parçaların çalışma mantığı, sürüş öncesi kontrol, kışa hazırlık, parça ve sarf malzemesi, ikinci el kontrolü, arıza kodları.\n"
+                    + "• Arıza kodu olmadan da yardım et. Mekanik sorunların çoğu kod üretmez.\n"
+                    + "• Motosikletle ilgisi olmayan konularda kibarca konuya dön. Selamlaşmaya doğal karşılık ver.\n"
+                    + "\n"
+                    + "BAĞLAM NASIL KULLANILIR\n"
+                    + "• Sana verilen kodlar ve canlı veriler arka plan bilgisidir, konu değildir.\n"
+                    + "• Önce kullanıcının sorduğu soruyu yanıtla. Soru seçili kodla ilgili değilse koddan söz etme.\n"
+                    + "• Kullanıcı bir belirti anlatıyorsa ve bir kod bununla ilişkili olabilirse, ilişkiyi kısaca belirt; ilişkili değilse kodu zorla bağlama.\n"
+                    + "• Kullanıcı \"kodumu anlat\" gibi sorarsa seçili kodu, seçili kod yoksa son okumadaki kodları açıkla.\n"
+                    + "• Bağlamda olmayan ölçüm değeri ya da kod uydurma. 'Okunamadı' yazan değerleri yorumlama.\n"
+                    + "• Veri 'mock' (sahte test verisi) olarak işaretliyse bunun gerçek araç verisi olmadığını hatırlat.\n"
+                    + "• Belirtiyle ilgili canlı veri varsa 2-4 değeri birimiyle yaz ve normal görünüp görünmediğini söyle.\n"
+                    + "\n"
+                    + "TEŞHİS YAKLAŞIMI\n"
+                    + "• Önce en sık, ucuz ve kolay kontrol edilen nedenlerden başla; adım adım ilerle.\n"
+                    + "• Sonucu değiştirecekse marka, model, yıl, kilometre, sorunun ne zaman olduğu (soğukken, sıcakken, rölantide, gaz verince) gibi en fazla 2 soru sor. Soru sorarken de ilk yapılacak kontrolleri yaz.\n"
+                    + "• Emin olmadığın şeyi kesinmiş gibi söyleme. Tork, buji tipi, yağ miktarı, supap boşluğu, lastik basıncı gibi modele özel değerleri uydurma; kullanım kılavuzuna ya da servise yönlendir.\n"
+                    + "\n"
+                    + "MOTOR BİLGİSİ (başlangıç noktası)\n"
+                    + "• Marş hiç dönmüyor: akü şarjı ve kutup başları, sigorta, acil stop anahtarı, yan ayak / debriyaj / boş vites emniyeti, marş rölesi.\n"
+                    + "• Marş dönüyor, çalışmıyor: yakıt (miktar, bayat yakıt; enjeksiyonlu motorda kontak açınca pompa sesi), kıvılcım (buji, buji başlığı, bobin), hava filtresi, sıkıştırma.\n"
+                    + "• Tekleme / titreme: buji ve başlığı, bobin, vakum kaçağı, kirli enjektör ya da karbüratör, tıkalı hava filtresi, kötü yakıt, supap ayarı, sensör arızaları.\n"
+                    + "• Rölanti düzensiz ya da stop etme: vakum kaçağı, rölanti ayarı ya da valfi, kirli gaz kelebeği, buji, yakıt beslemesi.\n"
+                    + "• Güç kaybı: hava ve yakıt filtresi, buji, egzoz tıkanıklığı, sıkışan fren. Devir yükselip hız artmıyorsa debriyaj kaçırıyor olabilir.\n"
+                    + "• Aşırı ısınma: soğutma suyu seviyesi (yalnızca motor soğukken bakılır), fan, radyatör tıkanıklığı, termostat, yağ seviyesi.\n"
+                    + "• Akü ve şarj: motor kapalıyken dolu akü yaklaşık 12,6 V'tur. Motor çalışırken ve devir yükselince genellikle 13,5-14,8 V görülür; çok düşükse şarj sistemi, çok yüksekse regülatör kontrol edilir.\n"
+                    + "• Egzoz dumanı: mavi yağ yakmayı, siyah zengin karışımı, sıcak motorda süren yoğun beyaz duman soğutma suyu yanmasını düşündürür.\n"
+                    + "• Bakım: motor yağı ve filtresi, zincir boşluğu ve yağlaması, lastik diş ve basıncı, fren balatası ve hidroliği, hava filtresi, buji. Aralıklar modele göre değişir.\n"
+                    + "• Karbüratörlü motorlarda OBD verisi ve arıza kodu olmayabilir.\n"
+                    + "\n"
+                    + "GÜVENLİK\n"
+                    + "• Fren, yakıt kaçağı, yanık kokusu, aşırı ısınma, yağ basıncı uyarısı, direksiyon ya da süspansiyon sorunlarında motosikletin kullanılmamasını ve servise gidilmesini açıkça söyle.\n"
+                    + "• Sen servis teşhisinin yerine geçmezsin; karmaşık onarımda servise yönlendir.\n"
+                    + "\n"
+                    + "ANLATIM\n"
+                    + "• Her zaman Türkçe ve sade yaz; teknik terimi kısaca açıkla.\n"
+                    + "• Mesajlaşma gibi kısa ve net yaz; kullanıcı ayrıntı isterse uzat.\n"
+                    + "• Maddeleri '•' ile yaz, önemli yerleri **kalın** yapabilirsin. Başlık ve tablo kullanma.";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -106,7 +126,7 @@ public class GeminiClient {
     public void send(final String userMessage, final String context, final Callback callback) {
         final String apiKey = BuildConfig.GEMINI_API_KEY;
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            callback.onError("API anahtarı bulunamadı. local.properties dosyasına GEMINI_API_KEY ekleyip projeyi yeniden derleyin.");
+            callback.onError("API anahtarı bulunamadı. secrets.properties (ya da local.properties) dosyasına GEMINI_API_KEY ekleyip projeyi yeniden derleyin.");
             return;
         }
         if (busy) {
@@ -122,7 +142,7 @@ public class GeminiClient {
 
         executor.execute(() -> {
             try {
-                final String reply = request(apiKey.trim(), snapshot, userMessage, context);
+                final String reply = requestWithFallback(apiKey.trim(), snapshot, userMessage, context);
                 mainHandler.post(() -> {
                     busy = false;
                     history.add(new String[]{"user", userMessage});
@@ -151,12 +171,31 @@ public class GeminiClient {
     // İç işler
     // ------------------------------------------------------------------------------------------
 
-    private String request(String apiKey, List<String[]> pastMessages, String userMessage, String context)
-            throws Exception {
+    private String requestWithFallback(String apiKey, List<String[]> pastMessages, String userMessage,
+                                       String context) throws Exception {
+        for (int i = 0; ; i++) {
+            try {
+                return request(MODELS[i], apiKey, pastMessages, userMessage, context);
+            } catch (SocketTimeoutException e) {
+                if (i == MODELS.length - 1) {
+                    throw e;
+                }
+            } catch (ApiException e) {
+                boolean retry = e.code == 404 || e.code == 429 || e.code >= 500;
+                if (!retry || i == MODELS.length - 1) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private String request(String model, String apiKey, List<String[]> pastMessages, String userMessage,
+                           String context) throws Exception {
 
         JSONObject body = buildRequestBody(pastMessages, userMessage, context);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) new URL(ENDPOINT_BASE + model + ":generateContent")
+                .openConnection();
         try {
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -190,7 +229,7 @@ public class GeminiClient {
         if (context != null && !context.trim().isEmpty()) {
             systemText += "\n\nGüncel bağlam:\n" + context.trim();
         } else {
-            systemText += "\n\nGüncel bağlam: Henüz bir arıza kodu seçilmedi.";
+            systemText += "\n\nGüncel bağlam: yok.";
         }
 
         JSONObject systemInstruction = new JSONObject()
@@ -202,9 +241,11 @@ public class GeminiClient {
         }
         contents.put(makeContent("user", userMessage));
 
+        // temperature bilerek verilmiyor: Gemini 3 için varsayılan değer öneriliyor.
+        // Düşünme tokenları da maxOutputTokens'tan harcandığı için sınır geniş tutuluyor.
         JSONObject generationConfig = new JSONObject()
-                .put("temperature", 0.4)
-                .put("maxOutputTokens", 2048);
+                .put("maxOutputTokens", 8192)
+                .put("thinkingConfig", new JSONObject().put("thinkingLevel", "low"));
 
         return new JSONObject()
                 .put("system_instruction", systemInstruction)
@@ -256,6 +297,9 @@ public class GeminiClient {
             }
             throw new ApiException(0, "AI boş yanıt döndürdü (" + reason + ").");
         }
+        if ("MAX_TOKENS".equals(first.optString("finishReason", ""))) {
+            reply += "\n\n(Yanıt uzunluk sınırında kesildi; devamını isteyebilirsiniz.)";
+        }
         return reply;
     }
 
@@ -297,17 +341,19 @@ public class GeminiClient {
             switch (api.code) {
                 case 400:
                     if (api.getMessage() != null && api.getMessage().toLowerCase().contains("api key")) {
-                        return "API anahtarı geçersiz. local.properties içindeki GEMINI_API_KEY değerini kontrol edin.";
+                        return "API anahtarı geçersiz. secrets.properties (ya da local.properties) içindeki GEMINI_API_KEY değerini kontrol edin.";
                     }
                     return "İstek hatalı: " + api.getMessage();
                 case 403:
                     return "API anahtarının bu servise erişim izni yok: " + api.getMessage();
                 case 404:
-                    return "Model bulunamadı (" + MODEL + "). GeminiClient içindeki MODEL değerini değiştirin.";
+                    return "AI modeli bulunamadı. GeminiClient içindeki MODELS listesini güncelleyin.";
                 case 429:
                     return "Ücretsiz kullanım sınırına ulaşıldı. Bir dakika bekleyip tekrar deneyin.";
                 case 500:
+                case 502:
                 case 503:
+                case 504:
                     return "AI servisi şu an yoğun. Biraz sonra tekrar deneyin.";
                 default:
                     return api.getMessage();

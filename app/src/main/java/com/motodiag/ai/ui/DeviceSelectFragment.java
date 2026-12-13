@@ -135,6 +135,7 @@ public class DeviceSelectFragment extends Fragment {
         });
         binding.btnConnect.setOnClickListener(v -> connectSelected());
         binding.btnSkipMock.setOnClickListener(v -> {
+            Session.get().clearDiagnostics();
             Session.get().getSpp().connectStub("ELM327-Mock-V1.5", "00:00:00:00:00:01");
             Navigation.findNavController(v).navigate(R.id.action_device_to_dashboard);
         });
@@ -372,6 +373,7 @@ public class DeviceSelectFragment extends Fragment {
                 }
             });
         });
+        Session.get().clearDiagnostics();
         spp.connect(device);
     }
 

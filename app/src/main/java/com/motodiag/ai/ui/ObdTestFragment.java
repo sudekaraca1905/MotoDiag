@@ -13,6 +13,8 @@ import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import com.motodiag.ai.R;
 import com.motodiag.ai.Session;
 import com.motodiag.ai.databinding.FragmentObdTestBinding;
@@ -66,8 +68,17 @@ public class ObdTestFragment extends Fragment {
             if (cmd.isEmpty()) {
                 return;
             }
-            spp.getCommandQueue().enqueue(cmd);
-            binding.editCmd.setText("");
+            // Mode 04 arıza kayıtlarını siler; yanlışlıkla gönderilmesin.
+            if (cmd.replace(" ", "").startsWith("04")) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.clear_codes_title)
+                        .setMessage(R.string.clear_codes_message)
+                        .setNegativeButton(R.string.clear_codes_cancel, null)
+                        .setPositiveButton(R.string.clear_codes_send, (d, w) -> send(cmd))
+                        .show();
+                return;
+            }
+            send(cmd);
         });
 
         binding.btnRunTest.setOnClickListener(v -> {
@@ -85,6 +96,13 @@ public class ObdTestFragment extends Fragment {
             ObdLogger.get().clear();
             binding.txtLog.setText(ObdLogger.get().dump());
         });
+    }
+
+    private void send(String cmd) {
+        Session.get().getSpp().getCommandQueue().enqueue(cmd);
+        if (binding != null) {
+            binding.editCmd.setText("");
+        }
     }
 
     private void appendLine(String line) {

@@ -13,6 +13,7 @@
     <string name="btn_request_permissions">İzinleri iste</string>
     <string name="btn_continue">Devam</string>
     <string name="btn_disclaimer">Feragatname</string>
+    <string name="disclaimer_required">Devam etmek için önce feragatnameyi kabul edin.</string>
 
     <string name="disclaimer_title">Feragatname</string>
     <string name="disclaimer_heading">Önemli bilgilendirme</string>
@@ -47,13 +48,10 @@
 
     <string name="ai_chat_title">AI sohbet</string>
     <string name="ai_info_only">Bilgilendirme amaçlıdır</string>
-    <string name="chat_context">Bağlam: seçili kod %1$s</string>
-    <string name="chat_context_none">Bağlam: kod seçilmedi</string>
+    <string name="chat_context">Seçili kod: %1$s · her motor sorusunu sorabilirsin</string>
+    <string name="chat_context_none">Motorunla ilgili her şeyi sorabilirsin</string>
     <string name="chat_hint">Mesaj yazın…</string>
     <string name="btn_send">Gönder</string>
-    <string name="chat_you">Siz: %1$s</string>
-    <string name="chat_bot_hello">Bot: Merhaba. Seçili arıza kodu bağlamında soru sorabilirsiniz. Yanıtlar yer tutucudur (Sprint A).</string>
-    <string name="chat_bot_placeholder">Bot: [%1$s] için yer tutucu yanıt — «%2$s». Bu bilgilendirme amaçlıdır; teşhis yerine geçmez. Sprint D\'de gerçek AI bağlanacak.</string>
 
     <string name="btn_obd_test">Test / Log</string>
     <string name="obd_test_title">OBD test ve log</string>
@@ -62,6 +60,10 @@
     <string name="btn_clear_log">Temizle</string>
     <string name="obd_cmd_hint">Komut (örn. 0100)</string>
     <string name="log_no_file">Log dosyası yok</string>
+    <string name="clear_codes_title">Arıza kayıtları silinsin mi?</string>
+    <string name="clear_codes_message">04 komutu motosikletteki arıza kodlarını ve ilgili kayıtları siler. Bu işlem geri alınamaz.</string>
+    <string name="clear_codes_cancel">Vazgeç</string>
+    <string name="clear_codes_send">Yine de gönder</string>
     <string name="dtc_none">Kayıtlı arıza kodu yok.</string>
     <string name="dtc_read_failed">Okunamadı: %1$s</string>
 

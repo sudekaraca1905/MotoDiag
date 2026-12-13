@@ -81,7 +81,7 @@ public final class LiveSnapshotReader {
                 synchronized (values) {
                     values.put(pid, formatted);
                 }
-            });
+            }, () -> !done.get()); // zaman aşımı olduysa kalan komutları gönderme
         }
         // Turun son komutu: geldiğinde sonuç hazırdır.
         queue.enqueue("ATRV", resp -> {
@@ -97,7 +97,7 @@ public final class LiveSnapshotReader {
                 voltage[0] = v;
             }
             finish.run();
-        });
+        }, () -> !done.get());
     }
 
     private static boolean isBad(String resp) {

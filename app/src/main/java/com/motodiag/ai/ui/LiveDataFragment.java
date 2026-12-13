@@ -33,6 +33,8 @@ public class LiveDataFragment extends Fragment {
 
     private FragmentLiveDataBinding binding;
     private volatile boolean running;
+    /** Her başlatma / durdurmada artar; eski döngünün gecikmiş yanıtları böylece yok sayılır. */
+    private volatile int generation;
 
     @Nullable
     @Override
@@ -61,13 +63,15 @@ public class LiveDataFragment extends Fragment {
             return;
         }
         running = true;
+        generation++;
         binding.btnLiveToggle.setText(R.string.live_stop);
         binding.txtLiveStatus.setText(R.string.live_reading);
-        pollCycle();
+        pollCycle(generation);
     }
 
     private void stop(int statusRes) {
         running = false;
+        generation++;
         if (binding != null) {
             binding.btnLiveToggle.setText(R.string.live_start);
             binding.txtLiveStatus.setText(statusRes);
@@ -75,19 +79,28 @@ public class LiveDataFragment extends Fragment {
     }
 
     /** UI thread'inde çağrılır. */
-    private void pollCycle() {
-        if (!running || binding == null) {
+    private void pollCycle(int gen) {
+        if (!isCurrent(gen) || binding == null) {
             return;
         }
         AtCommandQueue queue = Session.get().getSpp().getCommandQueue();
         for (final int pid : PIDS) {
-            queue.enqueue(String.format(Locale.US, "01%02X", pid), resp -> onPid(pid, resp));
+            queue.enqueue(String.format(Locale.US, "01%02X", pid),
+                    resp -> onPid(gen, pid, resp), () -> isCurrent(gen));
         }
-        queue.enqueue("ATRV", this::onVoltage); // turun son komutu: ardından yeni tur planlanır
+        // turun son komutu: ardından yeni tur planlanır
+        queue.enqueue("ATRV", resp -> onVoltage(gen, resp), () -> isCurrent(gen));
+    }
+
+    private boolean isCurrent(int gen) {
+        return running && gen == generation;
     }
 
     /** Arka plan thread'i. */
-    private void onPid(int pid, String resp) {
+    private void onPid(int gen, int pid, String resp) {
+        if (!isCurrent(gen)) {
+            return;
+        }
         if (isConnectionLost(resp)) {
             postToUi(() -> stop(R.string.live_lost));
             return;
@@ -97,7 +110,10 @@ public class LiveDataFragment extends Fragment {
     }
 
     /** Arka plan thread'i. */
-    private void onVoltage(String resp) {
+    private void onVoltage(int gen, String resp) {
+        if (!isCurrent(gen)) {
+            return;
+        }
         if (isConnectionLost(resp)) {
             postToUi(() -> stop(R.string.live_lost));
             return;
@@ -109,12 +125,8 @@ public class LiveDataFragment extends Fragment {
             }
         });
         FragmentLiveDataBinding b = binding;
-        if (b != null && running) {
-            b.getRoot().postDelayed(() -> {
-                if (running && binding != null) {
-                    pollCycle();
-                }
-            }, CYCLE_DELAY_MS);
+        if (b != null) {
+            b.getRoot().postDelayed(() -> pollCycle(gen), CYCLE_DELAY_MS);
         }
     }
 

@@ -41,6 +41,7 @@ public class DashboardFragment extends Fragment {
         binding.btnReadCodes.setOnClickListener(v -> readCodes());
         binding.btnDisconnect.setOnClickListener(v -> {
             Session.get().getSpp().disconnect();
+            Session.get().clearDiagnostics();
             refreshStatus();
             Navigation.findNavController(v).navigate(R.id.action_dashboard_to_device);
         });

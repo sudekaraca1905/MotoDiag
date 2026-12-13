@@ -13,4 +13,6 @@
     <color name="md_outline">#BDBDBD</color>
     <color name="ic_launcher_background">#1B4F72</color>
     <color name="md_danger_outline">#E57373</color>
+    <color name="chat_user_bubble">#1B4F72</color>
+    <color name="chat_user_text">#FFFFFF</color>
 </resources>

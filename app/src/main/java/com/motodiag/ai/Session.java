@@ -18,6 +18,7 @@ public final class Session {
     private DtcCode selectedDtc;
     private boolean dtcRead;
     private String lastReadSummary;
+    private int diagnosticsEpoch;
 
     private Session() {
     }
@@ -44,6 +45,23 @@ public final class Session {
 
     public SppConnectionService getSpp() {
         return spp;
+    }
+
+    /**
+     * Okunan kodları, seçili kodu ve okuma özetini siler. Başka bir cihaza (ya da mock'a)
+     * bağlanırken ve bağlantı kesilirken çağrılır; böylece eski / sahte veri yeni bağlantıya taşınmaz.
+     */
+    public void clearDiagnostics() {
+        lastDtcs.clear();
+        selectedDtc = null;
+        dtcRead = false;
+        lastReadSummary = null;
+        diagnosticsEpoch++;
+    }
+
+    /** Her {@link #clearDiagnostics()} çağrısında artar (ör. AI sohbet geçmişini sıfırlamak için). */
+    public int getDiagnosticsEpoch() {
+        return diagnosticsEpoch;
     }
 
     public List<DtcCode> getLastDtcs() {

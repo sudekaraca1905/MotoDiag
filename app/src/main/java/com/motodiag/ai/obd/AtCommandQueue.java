@@ -1,6 +1,7 @@
 package com.motodiag.ai.obd;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 /**
  * ELM327 komut kuyruğu. Komutlar {@link SppConnectionService}'in tek thread'li
@@ -69,9 +70,24 @@ public class AtCommandQueue {
     }
 
     public void enqueue(final String command, final ResponseHandler handler) {
+        enqueue(command, handler, null);
+    }
+
+    /**
+     * @param stillWanted sırası geldiğinde false dönerse komut adaptöre gönderilmez ve
+     *                    handler çağrılmaz (zaman aşımına uğrayan ya da durdurulan okumalar için).
+     */
+    public void enqueue(final String command, final ResponseHandler handler,
+                        final BooleanSupplier stillWanted) {
         pending.incrementAndGet();
         service.submit(() -> {
             Listener l = listener;
+            if (stillWanted != null && !stillWanted.getAsBoolean()) {
+                if (pending.decrementAndGet() == 0 && l != null) {
+                    l.onQueueIdle();
+                }
+                return;
+            }
             if (l != null) {
                 l.onCommandSent(command);
             }
