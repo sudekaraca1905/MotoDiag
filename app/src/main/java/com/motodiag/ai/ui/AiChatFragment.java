@@ -1,9 +1,12 @@
 package com.motodiag.ai.ui;
 
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -65,6 +68,28 @@ public class AiChatFragment extends Fragment {
         });
 
         binding.btnSend.setOnClickListener(v -> sendMessage());
+
+        // Uzun mesaj alt satıra kaysın ama klavyede satır başı yerine "Gönder" tuşu çıksın.
+        binding.editMessage.setRawInputType(
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        binding.editMessage.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendMessage();
+                return true;
+            }
+            return false;
+        });
+        // Fiziksel klavye / emülatör: Enter gönderir, Shift+Enter alt satıra geçer.
+        binding.editMessage.setOnKeyListener((v, keyCode, event) -> {
+            boolean enter = keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
+            if (!enter || event.isShiftPressed()) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                sendMessage();
+            }
+            return true;
+        });
     }
 
     private void sendMessage() {
