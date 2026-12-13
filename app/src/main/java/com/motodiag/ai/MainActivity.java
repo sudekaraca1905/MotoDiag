@@ -10,6 +10,9 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.IOException;
+
+import com.motodiag.ai.data.DtcDictionary;
 import com.motodiag.ai.databinding.ActivityMainBinding;
 import com.motodiag.ai.obd.ObdLogger;
 import com.motodiag.ai.obd.SppConnectionService;
@@ -23,6 +26,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ObdLogger.get().init(getApplicationContext());
+        loadDtcDictionary();
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
@@ -37,6 +41,14 @@ public class MainActivity extends AppCompatActivity {
         // Kurulmuş bağlantı beklenmedik şekilde koparsa, hangi ekranda olunursa olunsun uyar.
         Session.get().getSpp().setLostListener(reason ->
                 runOnUiThread(() -> showLostDialog(reason)));
+    }
+
+    private void loadDtcDictionary() {
+        try {
+            DtcDictionary.loadEnglish(getAssets().open(DtcDictionary.ASSET_NAME));
+        } catch (IOException e) {
+            ObdLogger.get().log("!!", "Kod sözlüğü yüklenemedi: " + e.getMessage());
+        }
     }
 
     private void showLostDialog(String reason) {
