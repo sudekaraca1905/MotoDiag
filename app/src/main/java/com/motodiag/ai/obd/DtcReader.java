@@ -24,6 +24,7 @@ public final class DtcReader {
         Session s = Session.get();
         s.setLastDtcs(codes);
         s.setDtcRead(true);
+        ReadHistory.add(codes, mock);
         String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
         String what = codes.isEmpty() ? "kayıtlı arıza kodu yok" : codes.size() + " arıza kodu";
         s.setLastReadSummary("Son okuma: " + time + " — " + what + (mock ? " (mock örnek veri)" : ""));

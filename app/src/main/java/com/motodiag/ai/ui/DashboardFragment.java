@@ -16,7 +16,10 @@ import com.motodiag.ai.Session;
 import com.motodiag.ai.data.MockDtcRepository;
 import com.motodiag.ai.databinding.FragmentDashboardBinding;
 import com.motodiag.ai.obd.DtcReader;
+import com.motodiag.ai.obd.ReadHistory;
 import com.motodiag.ai.obd.SppConnectionService;
+
+import java.util.List;
 
 public class DashboardFragment extends Fragment {
 
@@ -34,10 +37,7 @@ public class DashboardFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         refreshStatus();
         Session.get().getSpp().getStateLive().observe(getViewLifecycleOwner(), st -> refreshStatus());
-        String summary = Session.get().getLastReadSummary();
-        if (summary != null) {
-            binding.txtLastRead.setText(summary);
-        }
+        showHistory();
         binding.btnReadCodes.setOnClickListener(v -> readCodes());
         binding.btnDisconnect.setOnClickListener(v -> {
             Session.get().getSpp().disconnect();
@@ -82,10 +82,7 @@ public class DashboardFragment extends Fragment {
                 }
                 binding.btnReadCodes.setEnabled(true);
                 if (result.ok) {
-                    String summary = Session.get().getLastReadSummary();
-                    if (summary != null) {
-                        binding.txtLastRead.setText(summary);
-                    }
+                    showHistory();
                     Navigation.findNavController(binding.getRoot())
                             .navigate(R.id.action_dashboard_to_dtc_list);
                 } else {
@@ -94,6 +91,13 @@ public class DashboardFragment extends Fragment {
                 }
             });
         });
+    }
+
+    private void showHistory() {
+        List<String> entries = ReadHistory.entries();
+        if (!entries.isEmpty()) {
+            binding.txtLastRead.setText("Son 5 okuma\n" + String.join("\n", entries));
+        }
     }
 
     private void refreshStatus() {

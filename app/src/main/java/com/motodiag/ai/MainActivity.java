@@ -15,6 +15,7 @@ import java.io.IOException;
 import com.motodiag.ai.data.DtcDictionary;
 import com.motodiag.ai.databinding.ActivityMainBinding;
 import com.motodiag.ai.obd.ObdLogger;
+import com.motodiag.ai.obd.ReadHistory;
 import com.motodiag.ai.obd.SppConnectionService;
 
 public class MainActivity extends AppCompatActivity {
@@ -27,6 +28,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         ObdLogger.get().init(getApplicationContext());
         loadDtcDictionary();
+        ReadHistory.init(this);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
